@@ -24,10 +24,7 @@ export default function VideoIntro({ onOpen }) {
     if (!isImageLoaded) return;
     
     // Play audio
-    const bgAudio = document.getElementById('bg-music');
-    if (bgAudio) {
-      bgAudio.play().catch((err) => console.log('Audio autoplay blocked:', err));
-    }
+    window.dispatchEvent(new Event('bg-music-play'));
 
     // Skip opening animation and proceed directly to main content
     handleTriggerOpen();

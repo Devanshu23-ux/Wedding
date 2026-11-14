@@ -1,59 +1,77 @@
 import React, { useState, useEffect, useRef } from 'react';
-import weddingMusic from '../assets/vidssave.com Mangalashtaka _ Basta _ Shankar Mahadevan _ Sayali Sanjeev, Akshay Tanksale & Parth Bhalerao 240P.mp4';
+const VIDEO_ID = 'I1pTqx8u9PY';
+const START_SECONDS = 5;
+
+let ytApiPromise;
+function loadYouTubeApi() {
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise((resolve) => {
+    if (window.YT && window.YT.Player) return resolve(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (prev) prev();
+      resolve(window.YT);
+    };
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  });
+  return ytApiPromise;
+}
 
 export function AudioPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const audioRef = useRef(null);
+  const playerRef = useRef(null);
+  const hostRef = useRef(null);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    let cancelled = false;
+    loadYouTubeApi().then((YT) => {
+      if (cancelled || !hostRef.current) return;
+      playerRef.current = new YT.Player(hostRef.current, {
+        videoId: VIDEO_ID,
+        playerVars: { start: START_SECONDS, playsinline: 1, controls: 0, disablekb: 1, rel: 0 },
+        events: {
+          onReady: (e) => e.target.setVolume(50),
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) setIsPlaying(true);
+            else if (e.data === YT.PlayerState.PAUSED) setIsPlaying(false);
+            else if (e.data === YT.PlayerState.ENDED) {
+              e.target.seekTo(START_SECONDS, true);
+              e.target.playVideo();
+            }
+          },
+        },
+      });
+    });
 
-    // Set initial volume
-    audio.volume = 0.5;
-
-    // Set start time to 4.7 seconds
-    const setStartTime = () => {
-      audio.currentTime = 4.7;
+    // VideoIntro dispatches this on the user's tap so playback is allowed
+    const handlePlayRequest = () => {
+      const p = playerRef.current;
+      if (p && p.playVideo) p.playVideo();
     };
-
-    if (audio.readyState >= 1) {
-      setStartTime();
-    } else {
-      audio.addEventListener('loadedmetadata', setStartTime, { once: true });
-    }
-
-    const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => setIsPlaying(false);
-
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
+    window.addEventListener('bg-music-play', handlePlayRequest);
 
     return () => {
-      audio.removeEventListener('loadedmetadata', setStartTime);
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
+      cancelled = true;
+      window.removeEventListener('bg-music-play', handlePlayRequest);
+      if (playerRef.current && playerRef.current.destroy) playerRef.current.destroy();
+      playerRef.current = null;
     };
   }, []);
 
   const toggleAudio = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-    } else {
-      audioRef.current.play().catch((err) => console.log('Audio autoplay blocked:', err));
-    }
+    const p = playerRef.current;
+    if (!p || !p.playVideo) return;
+    if (isPlaying) p.pauseVideo();
+    else p.playVideo();
   };
 
   return (
     <>
-      <audio
-        id="bg-music"
-        ref={audioRef}
-        src={weddingMusic}
-        loop
-        preload="auto"
-      />
+      <div style={{ position: 'fixed', width: 1, height: 1, opacity: 0, pointerEvents: 'none', overflow: 'hidden', left: 0, bottom: 0 }}>
+        <div ref={hostRef} />
+      </div>
       <button
         className="btn-micro"
         onClick={toggleAudio}
