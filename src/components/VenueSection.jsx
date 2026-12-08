@@ -92,7 +92,7 @@ export default function VenueSection() {
           <button
             className="venue-btn"
             onClick={() =>
-              window.open('https://maps.google.com/?q=Radhakrishna+Garden+Mangal+Karyalaya+Shivapur+Tolanaka+Pune', '_blank')
+              window.open('https://maps.app.goo.gl/eq3f2vDz4fAw2odu8', '_blank')
             }
           >
             <svg
